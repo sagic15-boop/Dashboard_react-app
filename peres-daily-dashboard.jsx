@@ -650,8 +650,11 @@ function parseMonthSummary(wb) {
         for (let k = i + 1; k < R.length; k++) {
           if (T((R[k] || [])[0]) !== "סכום כולל") continue;
           if (labelRe) {
+            /* פיבוט אתר: לפחות שורה אחת Website/Magazine, וגם הכותרת או שם הלשונית מדברים על אתר/מגזין.
+               (שורות נוספות כמו "מחולל מלגות" מותרות — הן חלק מסה"כ האתר) */
             const labels = R.slice(i + 1, k).map((r) => T((r || [])[0])).filter(Boolean);
-            if (!labels.length || !labels.every((l) => labelRe.test(l))) break;
+            const title = s.name + " " + R.slice(0, i).map((r) => (r || []).map(T).join(" ")).join(" ");
+            if (!labels.some((l) => labelRe.test(l)) || !/אתר|מגזין/.test(title)) break;
           }
           return { s, h: i, tot: k, jq, jt, jc, jp: c.indexOf("בתהליך"), jn: c.indexOf("לא תקין") };
         }
@@ -668,7 +671,7 @@ function parseMonthSummary(wb) {
     if (deg.jp !== -1) push("dproc", "תארים · בתהליך", deg.s, how("בתהליך"), deg.tot, deg.jp);
   } else warnings.push("לא נמצא פיבוט תארים (כותרות תקין / סכום כולל / עלות)");
 
-  const site = findPivot(false, /website|magazine|אתר|מגזין/i);
+  const site = findPivot(false, /website|magazine/i);
   if (site) {
     const how = (h) => `"${h}" × "סכום כולל"`;
     push("sq", "אתר + מגזין · לידים איכותיים", site.s, how("תקין"), site.tot, site.jq);
